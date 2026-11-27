@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>上海地铁测算器 - 二维码生成工具</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- QRCode.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
+
+  <div class="bg-white rounded-3xl shadow-xl max-w-md w-full p-6 sm:p-8 space-y-6">
+    <div class="text-center space-y-1">
+      <span class="inline-block p-3 bg-red-50 text-red-600 rounded-2xl text-2xl mb-2">🚇</span>
+      <h1 class="text-xl sm:text-2xl font-black text-slate-900">上海地铁测算器 · 二维码生成</h1>
+      <p class="text-xs text-slate-500">生成高清分享二维码，可直接插入公众号或发送给朋友</p>
+    </div>
+
+    <!-- URL Input -->
+    <div class="space-y-1.5">
+      <label class="text-xs font-bold text-slate-700">你的网站访问链接：</label>
+      <input id="url-input" type="text" value="https://jazzy-cassata-4044db.netlify.app" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-red-500 font-mono" placeholder="https://...">
+      <p class="text-[11px] text-slate-400">若你在 Netlify 后台修改了网址，可在此直接粘贴新网址并更新</p>
+    </div>
+
+    <!-- QR Card Container (To be exported) -->
+    <div id="qr-card" class="bg-gradient-to-b from-red-50 to-slate-50 rounded-2xl p-6 border border-red-100 text-center space-y-4">
+      <div class="space-y-1">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-600 text-white text-xs font-bold shadow-xs">
+          <span>🚇</span>
+          <span>上海地铁调价通勤测算器</span>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-1">2026年新票价 · 路线精算 · 最优计次票对冲</p>
+      </div>
+
+      <!-- QR Canvas Wrapper -->
+      <div class="inline-block p-4 bg-white rounded-2xl shadow-md border border-slate-200">
+        <div id="qrcode" class="flex justify-center"></div>
+      </div>
+
+      <div class="text-xs text-slate-600 font-medium">
+        👉 微信扫一扫 · 立即测算你的通勤账本
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="space-y-2">
+      <button id="update-btn" class="w-full py-2.5 rounded-xl bg-red-600 text-white text-xs sm:text-sm font-bold hover:bg-red-700 shadow-sm transition-all">
+        🔄 重新生成二维码
+      </button>
+      <button id="download-btn" class="w-full py-2.5 rounded-xl bg-slate-800 text-white text-xs sm:text-sm font-bold hover:bg-slate-900 transition-all flex items-center justify-center gap-1.5">
+        <span>💾</span>
+        <span>下载高清二维码图片</span>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    let qrcodeObj = null;
+
+    function renderQRCode() {
+      const url = document.getElementById('url-input').value.trim() || 'https://jazzy-cassata-4044db.netlify.app';
+      const container = document.getElementById('qrcode');
+      container.innerHTML = '';
+      
+      qrcodeObj = new QRCode(container, {
+        text: url,
+        width: 200,
+        height: 200,
+        colorDark: "#1e293b",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.H
+      });
+    }
+
+    // Initial render
+    renderQRCode();
+
+    document.getElementById('update-btn').addEventListener('click', renderQRCode);
+
+    // Download QR Code
+    document.getElementById('download-btn').addEventListener('click', () => {
+      const img = document.querySelector('#qrcode img');
+      if (img && img.src) {
+        const a = document.createElement('a');
+        a.href = img.src;
+        a.download = 'shanghai-metro-qrcode.png';
+        a.click();
+      } else {
+        const canvas = document.querySelector('#qrcode canvas');
+        if (canvas) {
+          const a = document.createElement('a');
+          a.href = canvas.toDataURL('image/png');
+          a.download = 'shanghai-metro-qrcode.png';
+          a.click();
+        }
+      }
+    });
+  </script>
+</body>
+</html>
