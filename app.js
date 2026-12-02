@@ -62,7 +62,7 @@
   const tabPlanner = document.getElementById('tab-planner');
   const standardComparisonView = document.getElementById('standard-comparison-view');
   const plannerView = document.getElementById('planner-view');
-  const cardPassMatrix = document.getElementById('card-pass-matrix');
+  const passMatrixControls = document.getElementById('pass-matrix-controls');
 
   // Planner DOM Elements
   const togglePlannerConfigBtn = document.getElementById('toggle-planner-config-btn');
@@ -124,6 +124,8 @@
 
   // Holiday Pitfall Elements
   const weekendTripsInput = document.getElementById('weekend-trips-input');
+  const holidayPitfallCard = document.getElementById('holiday-pitfall-card');
+  const holidayPitfallTitle = document.getElementById('holiday-pitfall-title');
   const holidayPitfallDesc = document.getElementById('holiday-pitfall-desc');
   const holidayAdviceText = document.getElementById('holiday-advice-text');
   const holidaySaveEstimate = document.getElementById('holiday-save-estimate');
@@ -365,7 +367,7 @@
 
       if (tabName === 'planner') {
         standardComparisonView.classList.add('hidden');
-        cardPassMatrix.classList.add('hidden');
+        if (passMatrixControls) passMatrixControls.classList.add('hidden');
         plannerView.classList.remove('hidden');
         updatePlanner();
       } else {
@@ -373,10 +375,10 @@
         standardComparisonView.classList.remove('hidden');
         if (tabName === 'month') {
           monthSelectorContainer.classList.remove('hidden');
-          cardPassMatrix.classList.remove('hidden');
+          if (passMatrixControls) passMatrixControls.classList.remove('hidden');
         } else {
           monthSelectorContainer.classList.add('hidden');
-          cardPassMatrix.classList.add('hidden');
+          if (passMatrixControls) passMatrixControls.classList.add('hidden');
         }
         updateDisplayLabels();
         updateCalculations();
@@ -680,6 +682,7 @@
     let activePassEval = regPass;
     let activeTrips = 0;
 
+    let annualMeta = null;
     if (isMonth) {
       if (state.selectedMonth > 0) {
         // Specific month selected (1~12)
@@ -758,6 +761,11 @@
       diffPercent = oldDisplayCost > 0 ? Math.round(((newDisplayCost - oldDisplayCost) / oldDisplayCost) * 1000) / 10 : 0;
       passDiffVsOld = Math.round((passDisplayCost - oldDisplayCost) * 10) / 10;
       passSavingVsDirect = aSum.savingVsDirect;
+      annualMeta = {
+        totalCost: passDisplayCost,
+        savingVsDirect: passSavingVsDirect,
+        diffVsOld: passDiffVsOld
+      };
 
       totalTripsBadge.textContent = `全年实计 ${aSum.annualWorkdays} 工作日 · 共 ${aSum.totalRides} 趟 (含法定节假调休)`;
     }
@@ -769,19 +777,19 @@
 
     if (diffDisplayCost > 0) {
       diffCostEl.textContent = `+¥${diffDisplayCost.toFixed(1)}`;
-      diffCostEl.className = 'text-2xl sm:text-3xl font-extrabold text-red-600';
+      diffCostEl.className = 'text-slate-600 font-semibold';
       diffPercentEl.textContent = `涨幅 +${diffPercent}%`;
-      diffPercentEl.className = 'text-xs text-red-700 bg-red-100 px-2 py-0.5 rounded font-medium';
+      diffPercentEl.className = 'text-[10px] text-slate-500 bg-slate-200/70 px-1.5 py-0.5 rounded';
     } else if (diffDisplayCost === 0) {
       diffCostEl.textContent = `¥0.0`;
-      diffCostEl.className = 'text-2xl sm:text-3xl font-extrabold text-slate-700';
-      diffPercentEl.textContent = `费用持平 0%`;
-      diffPercentEl.className = 'text-xs text-slate-700 bg-slate-100 px-2 py-0.5 rounded font-medium';
+      diffCostEl.className = 'text-slate-600 font-semibold';
+      diffPercentEl.textContent = `持平 0%`;
+      diffPercentEl.className = 'text-[10px] text-slate-500 bg-slate-200/70 px-1.5 py-0.5 rounded';
     } else {
       diffCostEl.textContent = `-¥${Math.abs(diffDisplayCost).toFixed(1)}`;
-      diffCostEl.className = 'text-2xl sm:text-3xl font-extrabold text-emerald-600';
+      diffCostEl.className = 'text-slate-600 font-semibold';
       diffPercentEl.textContent = `降幅 ${diffPercent}%`;
-      diffPercentEl.className = 'text-xs text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded font-medium';
+      diffPercentEl.className = 'text-[10px] text-slate-500 bg-slate-200/70 px-1.5 py-0.5 rounded';
     }
 
     // Best Pass Scenario Metrics
@@ -790,27 +798,28 @@
       bestPassBadge.textContent = '👑 最省方案';
       bestPassBadge.className = 'text-[10px] bg-amber-500 text-white font-bold px-1.5 py-0.5 rounded shadow-xs';
       bestPassDesc.textContent = isMonth 
-        ? `方案三：购买【${activePassEval.bestOption.name}】`
-        : `方案三：滚动31天跨月最优排期`;
+        ? `方案一：购买【${activePassEval.bestOption.name}】`
+        : `方案一：滚动31天跨月最优排期`;
 
       const sign = passDiffVsOld > 0 ? '+¥' : (passDiffVsOld === 0 ? '¥' : '-¥');
       passVsOldDiffEl.textContent = `${sign}${Math.abs(passDiffVsOld).toFixed(1)}`;
-      passSavingTag.textContent = `比直接刷码立省 ¥${passSavingVsDirect.toFixed(1)}`;
+      passSavingTag.textContent = `比刷码省 ¥${passSavingVsDirect.toFixed(1)}`;
 
       if (diffDisplayCost > 0) {
         const offsetPercent = Math.min(100, Math.round((passSavingVsDirect / diffDisplayCost) * 1000) / 10);
         if (passDiffVsOld <= 0) {
-          passOffsetPercent.textContent = '不仅抹平涨幅，还比原先便宜！';
-          passVsOldDiffEl.className = 'text-lg sm:text-xl font-black text-emerald-600 mt-0.5';
+          passOffsetPercent.textContent = '(比调价前还省)';
+          passVsOldDiffEl.className = 'text-emerald-700 font-semibold';
         } else {
-          passOffsetPercent.textContent = `抹平了 ${offsetPercent}% 的涨价负担`;
-          passVsOldDiffEl.className = 'text-lg sm:text-xl font-black text-slate-800 mt-0.5';
+          passOffsetPercent.textContent = `(抹平 ${offsetPercent}% 涨幅)`;
+          passVsOldDiffEl.className = 'text-slate-600 font-semibold';
         }
       } else {
-        passOffsetPercent.textContent = '开销维持最优水平';
+        passOffsetPercent.textContent = '(最优水平)';
+        passVsOldDiffEl.className = 'text-slate-600 font-semibold';
       }
 
-      barPassLabel.textContent = isMonth ? `③ 购买【${activePassEval.bestOption.name}】(最优对冲)` : `③ 滚动31天跨月最优方案 (详见买卡排期)`;
+      barPassLabel.textContent = isMonth ? `① 购买【${activePassEval.bestOption.name}】(推荐最省)` : `① 滚动31天跨月最优方案 (详见买卡排期)`;
       barPassVal.textContent = `¥${passDisplayCost.toFixed(1)}`;
     } else {
       passDisplayCost = newDisplayCost;
@@ -822,12 +831,13 @@
         : '短途单价低，直接刷码即最省';
 
       passVsOldDiffEl.textContent = diffDisplayCost > 0 ? `+¥${diffDisplayCost.toFixed(1)}` : `¥${diffDisplayCost.toFixed(1)}`;
-      passSavingTag.textContent = '无需购买计次票';
+      passVsOldDiffEl.className = 'text-slate-600 font-semibold';
+      passSavingTag.textContent = '无需买次卡';
       passOffsetPercent.textContent = (isMonth && (state.selectedMonth === 2 || state.selectedMonth === 10))
-        ? '长假月上班天数少，买计次票会过期浪费'
-        : '计次票均摊价高于单买，不推荐购买';
+        ? '(长假买次卡易浪费)'
+        : '(直接刷码更划算)';
 
-      barPassLabel.textContent = '③ 计次票方案 (单买更划算)';
+      barPassLabel.textContent = '① 计次票方案 (直接刷码更划算)';
       barPassVal.textContent = '无需购买';
     }
 
@@ -844,7 +854,8 @@
       const coffees = Math.round(diffDisplayCost / 15);
       const savedCoffees = Math.round(passSavingVsDirect / 15);
       
-      if (isMonth) {
+      let annualMeta = null;
+    if (isMonth) {
         const mTitle = state.selectedMonth > 0 ? calc.MONTH_PROFILES[state.selectedMonth].name : '常规月份';
         perceptionText.innerHTML = `
           <div>
@@ -864,31 +875,41 @@
       perceptionText.innerHTML = `💡 恭喜！新规则下您的通勤单程票价保持不变，无论按月还是按年计算支出均无增加。`;
     }
 
-    // Update Holiday Pitfall Card
-    if (regPass.isPassRecommended) {
-      const wasted = Math.max(0, regPass.bestOption.trips - hol.trips);
-      if (wasted > 0) {
-        const unitP = regPass.bestOption.unitPrice || regPass.bestOption.unitCost || (regPass.bestOption.monthlyCost / regPass.bestOption.trips);
-        holidayPitfallDesc.innerHTML = `2月（春节）与10月（国庆）包含长假，出勤仅约 <strong>${hol.workdays} 天</strong>（乘车共约 <strong>${hol.trips} 趟</strong>）。计次票自激活日及之后30天（共31天）有效，若长假月依然盲目续费【${regPass.bestOption.name}】，将有 <strong>${wasted} 趟强制作废</strong>（损失约 ¥${(wasted * unitP).toFixed(1)}）！`;
-        if (hol.passEval.isPassRecommended && hol.passEval.bestOption.id !== regPass.bestOption.id) {
-          holidayAdviceText.textContent = `🎯 避坑策略：长假月建议降档购买【${hol.passEval.bestOption.name}】（两月避坑省 ¥${(hol.holidayWasteSaving * 2).toFixed(1)}）！`;
-        } else {
-          holidayAdviceText.textContent = `🎯 避坑策略：长假月份停买计次票改直接刷码（两月避坑省 ¥${(hol.holidayWasteSaving * 2).toFixed(1)}）！`;
-        }
-        holidaySaveEstimate.textContent = `两个长假月避坑省 ¥${(hol.holidayWasteSaving * 2).toFixed(1)}`;
-      } else {
-        holidayPitfallDesc.innerHTML = `长假月份上班减少，但因您有每月 <strong>${state.weekendTrips} 趟</strong> 周末出行，长假月份仍能基本用完【${regPass.bestOption.name}】。`;
-        holidayAdviceText.textContent = `💡 长假月可继续保留当前计次票方案。`;
-        holidaySaveEstimate.textContent = `次数利用饱满`;
+    // Update Holiday Pitfall Card (仅在选择 2月 或 10月 时显示)
+    const isHolidayMonthSelected = isMonth && (state.selectedMonth === 2 || state.selectedMonth === 10);
+    if (holidayPitfallCard) {
+      holidayPitfallCard.classList.toggle('hidden', !isHolidayMonthSelected);
+    }
+    if (isHolidayMonthSelected) {
+      const monthLabel = state.selectedMonth === 2 ? '2月（春节长假）' : '10月（国庆长假）';
+      if (holidayPitfallTitle) {
+        holidayPitfallTitle.textContent = `节假日避坑精算（${monthLabel}）`;
       }
-    } else {
-      holidayPitfallDesc.innerHTML = `您的单程票价低（¥${state.newSingleFare}），无论正常月份还是长假月份均推荐【直接刷码】，完全无须担忧长假计次票过期作废！`;
-      holidayAdviceText.textContent = `💡 全年直接刷码享受满90打9折，最稳妥省心。`;
-      holidaySaveEstimate.textContent = `无过期浪费风险`;
+      if (regPass.isPassRecommended) {
+        const wasted = Math.max(0, regPass.bestOption.trips - hol.trips);
+        if (wasted > 0) {
+          const unitP = regPass.bestOption.unitPrice || regPass.bestOption.unitCost || (regPass.bestOption.monthlyCost / regPass.bestOption.trips);
+          holidayPitfallDesc.innerHTML = `${monthLabel}包含长假，出勤仅约 <strong>${hol.workdays} 天</strong>（乘车共约 <strong>${hol.trips} 趟</strong>）。计次票自激活日及之后30天（共31天）有效，若本月依然盲目续费【${regPass.bestOption.name}】，将有 <strong>${wasted} 趟强制作废</strong>（损失约 ¥${(wasted * unitP).toFixed(1)}）！`;
+          if (hol.passEval.isPassRecommended && hol.passEval.bestOption.id !== regPass.bestOption.id) {
+            holidayAdviceText.textContent = `🎯 避坑策略：本月建议降档购买【${hol.passEval.bestOption.name}】（两长假月共避坑省 ¥${(hol.holidayWasteSaving * 2).toFixed(1)}）！`;
+          } else {
+            holidayAdviceText.textContent = `🎯 避坑策略：本月停买计次票改直接刷码（两长假月共避坑省 ¥${(hol.holidayWasteSaving * 2).toFixed(1)}）！`;
+          }
+          holidaySaveEstimate.textContent = `两长假月共省 ¥${(hol.holidayWasteSaving * 2).toFixed(1)}`;
+        } else {
+          holidayPitfallDesc.innerHTML = `${monthLabel}上班减少，但因您有每月 <strong>${state.weekendTrips} 趟</strong> 周末出行，本月仍能基本用完【${regPass.bestOption.name}】。`;
+          holidayAdviceText.textContent = `💡 本月可继续保留当前计次票方案。`;
+          holidaySaveEstimate.textContent = `次数利用饱满`;
+        }
+      } else {
+        holidayPitfallDesc.innerHTML = `您的单程票价低（¥${state.newSingleFare}），无论正常月份还是${monthLabel}均推荐【直接刷码】，完全无须担忧长假计次票过期作废！`;
+        holidayAdviceText.textContent = `💡 全年直接刷码享受满90打9折，最稳妥省心。`;
+        holidaySaveEstimate.textContent = `无过期浪费风险`;
+      }
     }
 
-    // Render Pass Recommendations Table
-    renderPassEvaluation(activePassEval);
+    // Render Pass Recommendations Banner & Table
+    renderPassEvaluation(activePassEval, annualMeta);
 
     // Render 12-Month Table
     render12MonthsTable();
@@ -1013,15 +1034,29 @@
   }
 
   // Render Pass Recommendations
-  function renderPassEvaluation(regPass) {
+  function renderPassEvaluation(regPass, annualMeta = null) {
     const isMonth = state.activeTab === 'month';
     const { options, bestOption, isPassRecommended } = regPass;
 
     // Header recommendation banner
     if (isPassRecommended) {
-      const monthSaving = bestOption.savingVsDirectMonth;
-      const yearSaving = bestOption.savingVsDirectYear;
-      const displaySaving = isMonth ? `每月立省 ¥${monthSaving.toFixed(1)}` : `每年立省 ¥${yearSaving.toFixed(1)}`;
+      const displaySavingVal = isMonth
+        ? bestOption.savingVsDirectMonth
+        : (annualMeta ? annualMeta.savingVsDirect : bestOption.savingVsDirectYear);
+      const displayTotalCost = isMonth
+        ? bestOption.monthlyCost
+        : (annualMeta ? annualMeta.totalCost : bestOption.yearlyCost);
+      const diffVsOldVal = isMonth
+        ? bestOption.diffVsOldMonth
+        : (annualMeta ? annualMeta.diffVsOld : bestOption.diffVsOldMonth * 12);
+
+      const displaySaving = isMonth ? `每月立省 ¥${displaySavingVal.toFixed(1)}` : `全年立省 ¥${displaySavingVal.toFixed(1)}`;
+      const titleText = isMonth
+        ? `智能推荐：买【${bestOption.name}】最省！`
+        : `智能推荐：采用【滚动31天跨月买卡】最省！`;
+      const oldHintHtml = diffVsOldVal <= 0
+        ? `<span class="text-emerald-700 font-semibold ml-1">比调价前还省 ¥${Math.abs(diffVsOldVal).toFixed(1)}</span>`
+        : `<span class="text-amber-800/70 ml-1">（相比调价前${isMonth ? '每月' : '全年'}多花 ¥${diffVsOldVal.toFixed(1)}）</span>`;
 
       passRecommendation.innerHTML = `
         <div class="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-xl p-3.5 sm:p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3 shadow-sm">
@@ -1029,18 +1064,18 @@
             <span class="text-2xl sm:text-3xl shrink-0">👑</span>
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2 flex-wrap">
-                <h4 class="font-bold text-amber-900 text-sm sm:text-lg">智能推荐：买【${bestOption.name}】最省！</h4>
+                <h4 class="font-bold text-amber-900 text-sm sm:text-lg">${titleText}</h4>
                 <span class="px-2 py-0.5 bg-amber-500 text-white text-[11px] font-bold rounded-full whitespace-nowrap shrink-0">${displaySaving}</span>
               </div>
-              <p class="text-xs sm:text-sm text-amber-800 mt-1">
-                相比调价后直接扫码，${isMonth ? `每月可省 <strong class="text-red-600 font-bold">¥${monthSaving.toFixed(1)}</strong>` : `每年可省 <strong class="text-red-600 font-bold">¥${yearSaving.toFixed(1)}</strong>`}！
-                ${bestOption.diffVsOldMonth <= 0 ? '<span class="text-emerald-700 font-bold ml-1">不仅抹平调价涨幅，还比原先更便宜！</span>' : `相比调价前每月仅多花 ¥${bestOption.diffVsOldMonth.toFixed(1)}`}
+              <p class="text-xs sm:text-sm text-amber-900 mt-1">
+                相比直接刷码，${isMonth ? `每月可省 <strong class="text-red-600 font-bold">¥${displaySavingVal.toFixed(1)}</strong>` : `全年可省 <strong class="text-red-600 font-bold">¥${displaySavingVal.toFixed(1)}</strong>`}！
+                ${oldHintHtml}
               </p>
             </div>
           </div>
           <div class="w-full sm:w-auto flex sm:block items-center justify-between pt-2 sm:pt-0 border-t sm:border-t-0 border-amber-200/70 sm:text-right sm:self-center shrink-0">
-            <div class="text-xs text-slate-500">${isMonth ? '该方案月支出' : '该方案年支出'}</div>
-            <div class="text-xl sm:text-2xl font-black text-amber-700">¥${(isMonth ? bestOption.monthlyCost : bestOption.yearlyCost).toFixed(1)}</div>
+            <div class="text-xs text-slate-500">${isMonth ? '该方案月支出' : '全年总支出'}</div>
+            <div class="text-xl sm:text-2xl font-black text-amber-700">¥${displayTotalCost.toFixed(1)}</div>
           </div>
         </div>
       `;
@@ -1049,7 +1084,7 @@
         <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 flex items-center gap-3">
           <span class="text-2xl">📱</span>
           <div>
-            <h4 class="font-bold text-blue-900 text-sm sm:text-base">智能建议：继续【直接刷码/卡】最合适，无需买计次票</h4>
+            <h4 class="font-bold text-blue-900 text-sm sm:text-base">智能建议：${isMonth ? '本月' : '全年'}【直接刷码/卡】最划算，无需买计次票</h4>
             <p class="text-xs text-blue-800 mt-0.5">
               您的单程票价较低（¥${state.newSingleFare}）或频次适中，计次票均摊单价（最低4.33元/次）并不划算，直接刷乘车码享受单月满90打9折最具性价比。
             </p>
